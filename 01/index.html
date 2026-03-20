@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 윤리 나침반</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap');
+        body { font-family: 'Pretendard', sans-serif; }
+        .tab-active { background-color: #eff6ff; color: #1d4ed8; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-20 md:pb-0">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 py-4">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <a href="../index.html" class="p-2 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg transition-colors flex items-center justify-center" title="홈으로 이동">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                </a>
+                <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('intro')">
+                    <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                        <i data-lucide="compass" class="w-6 h-6"></i>
+                    </div>
+                    <h1 class="text-xl font-bold tracking-tight">AI 윤리 나침반</h1>
+                </div>
+            </div>
+            <div class="hidden md:flex gap-1 text-sm font-medium" id="desktop-tabs">
+                <button onclick="switchTab('intro')" id="tab-intro" class="px-4 py-2 rounded-full text-slate-500 hover:text-slate-900 transition-colors">시작하기</button>
+                <button onclick="switchTab('bias')" id="tab-bias" class="px-4 py-2 rounded-full text-slate-500 hover:text-slate-900 transition-colors">편향성 분석</button>
+                <button onclick="switchTab('trolley')" id="tab-trolley" class="px-4 py-2 rounded-full text-slate-500 hover:text-slate-900 transition-colors">체험 시나리오</button>
+                <button onclick="switchTab('data')" id="tab-data" class="px-4 py-2 rounded-full text-slate-500 hover:text-slate-900 transition-colors">모럴 머신 데이터</button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="px-4 py-2 rounded-full text-slate-500 hover:text-slate-900 transition-colors">학습 퀴즈</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="max-w-5xl mx-auto p-6 md:p-10" id="main-content">
+        <!-- Views will be injected here -->
+    </main>
+
+    <!-- Infographic Modal -->
+    <div id="modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+        <div class="relative bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            <div class="flex justify-between items-center p-6 border-b">
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="image" class="text-blue-600"></i> AI 윤리 인포그래픽 (04.png)
+                </h3>
+                <button onclick="closeModal()" class="p-2 hover:bg-slate-100 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6 text-slate-500"></i>
+                </button>
+            </div>
+            <div class="flex-1 overflow-auto p-4 bg-slate-100 flex items-center justify-center">
+                <img src="04.png" alt="AI 윤리 인포그래픽" class="max-w-full h-auto rounded-lg shadow-sm" onerror="this.src='https://via.placeholder.com/800x600?text=AI+Ethics+Infographic+04.png'">
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <div class="md:hidden fixed bottom-0 left-0 w-full bg-white border-t border-slate-200 px-2 py-3 grid grid-cols-5 gap-1 z-50">
+        <button onclick="switchTab('intro')" class="flex flex-col items-center gap-1 text-slate-400" id="m-tab-intro">
+            <i data-lucide="compass" class="w-5 h-5"></i><span class="text-[10px] font-medium">시작</span>
+        </button>
+        <button onclick="switchTab('bias')" class="flex flex-col items-center gap-1 text-slate-400" id="m-tab-bias">
+            <i data-lucide="brain" class="w-5 h-5"></i><span class="text-[10px] font-medium">편향</span>
+        </button>
+        <button onclick="switchTab('trolley')" class="flex flex-col items-center gap-1 text-slate-400" id="m-tab-trolley">
+            <i data-lucide="scale" class="w-5 h-5"></i><span class="text-[10px] font-medium">체험</span>
+        </button>
+        <button onclick="switchTab('data')" class="flex flex-col items-center gap-1 text-slate-400" id="m-tab-data">
+            <i data-lucide="globe" class="w-5 h-5"></i><span class="text-[10px] font-medium">데이터</span>
+        </button>
+        <button onclick="switchTab('quiz')" class="flex flex-col items-center gap-1 text-slate-400" id="m-tab-quiz">
+            <i data-lucide="help-circle" class="w-5 h-5"></i><span class="text-[10px] font-medium">퀴즈</span>
+        </button>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let currentTab = 'intro';
+        let trolleyStep = 0;
+        let userChoices = { 1: null, 2: null };
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let selectedQuizOption = null;
+        let quizShowAnswer = false;
+
+        const quizQuestions = [
+            {
+                q: "인공지능이 편향성을 갖게 되는 두 가지 주요 경로는?",
+                a: ["감정과 직관", "학습 데이터와 알고리즘", "하드웨어와 네트워크", "사용자 수와 속도"],
+                correct: 1,
+                desc: "인공지능은 제공된 데이터와 그것을 처리하는 알고리즘에 따라 편향될 수 있습니다."
+            },
+            {
+                q: "트롤리 문제에서 '사례 1(선로 전환)'과 '사례 2(육교 위 사람)'의 찬성률 차이가 큰 이유는?",
+                a: ["희생되는 인원수 차이", "사고 발생 시간의 차이", "개입의 직접성과 도덕적 거부감", "날씨와 장소의 차이"],
+                correct: 2,
+                desc: "결과는 같아도 직접 사람을 밀어 희생시키는 행위(사례 2)는 심리적 거부감이 훨씬 큽니다."
+            },
+            {
+                q: "MIT 모럴 머신 결과, 동양권 문화에서 상대적으로 높게 나타난 가치는?",
+                a: ["어린이 보호", "노인 존중 및 보호", "반려동물 보호", "법규 준수"],
+                correct: 1,
+                desc: "동양권은 서구권에 비해 노인을 우선 존중하는 전통적 가치관이 강하게 반영되었습니다."
+            },
+            {
+                q: "AI의 편향을 인간의 편견보다 더 경계해야 하는 핵심적인 이유는?",
+                a: ["수정이 불가능하기 때문에", "AI가 인간보다 똑똑하기 때문에", "전 세계 서비스로 광범위하고 빠르게 확산되기 때문에", "AI는 거짓말을 잘하기 때문에"],
+                correct: 2,
+                desc: "AI 시스템은 광범위한 확산성과 더불어, 인간이 기계를 의인화하여 비판 없이 수용할 위험이 큽니다."
+            }
+        ];
+
+        // --- Functions ---
+        function switchTab(tabId) {
+            currentTab = tabId;
+            updateTabUI();
+            renderView();
+            window.scrollTo(0, 0);
+        }
+
+        function updateTabUI() {
+            const tabs = ['intro', 'bias', 'trolley', 'data', 'quiz'];
+            tabs.forEach(id => {
+                const desktopBtn = document.getElementById(`tab-${id}`);
+                const mobileBtn = document.getElementById(`m-tab-${id}`);
+                if (id === currentTab) {
+                    desktopBtn.classList.add('tab-active');
+                    mobileBtn.classList.add('text-indigo-600');
+                    mobileBtn.classList.remove('text-slate-400');
+                } else {
+                    desktopBtn.classList.remove('tab-active');
+                    mobileBtn.classList.remove('text-indigo-600');
+                    mobileBtn.classList.add('text-slate-400');
+                }
+            });
+        }
+
+        function openModal() { document.getElementById('modal').classList.remove('hidden'); document.getElementById('modal').classList.add('flex'); }
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); document.getElementById('modal').classList.remove('flex'); }
+
+        // --- View Renders ---
+        function renderView() {
+            const container = document.getElementById('main-content');
+            container.innerHTML = '';
+            const section = document.createElement('div');
+            section.className = 'animate-fade-in space-y-8';
+
+            if (currentTab === 'intro') {
+                section.innerHTML = `
+                    <div class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-8 rounded-3xl shadow-xl relative overflow-hidden">
+                        <div class="relative z-10">
+                            <h2 class="text-3xl font-bold mb-4 flex items-center gap-2">
+                                <i data-lucide="compass" class="w-8 h-8"></i> 왜 AI에게 윤리가 필요할까요?
+                            </h2>
+                            <p class="text-lg leading-relaxed opacity-90 mb-6">
+                                인공지능은 스스로 옳고 그름을 느끼는 도덕적 주체가 아닙니다. 인공지능은 우리가 제공한 데이터와 설계한 알고리즘이라는 틀 안에서 작동하는 시스템일 뿐입니다. 즉, AI 윤리는 우리의 가치관을 비추는 거울입니다.
+                            </p>
+                            <button onclick="openModal()" class="inline-flex items-center gap-2 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white px-5 py-2.5 rounded-xl font-semibold transition-all border border-white/30 active:scale-95">
+                                <i data-lucide="image" class="w-5 h-5"></i> 인포그래픽 보기
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                            <h3 class="text-xl font-bold mb-3 flex items-center gap-2 text-red-600">
+                                <i data-lucide="alert-triangle" class="w-5 h-5"></i> 편향성(Bias)의 그림자
+                            </h3>
+                            <p class="text-slate-600 mb-4">AI가 중립적이라는 믿음은 신화입니다. 학습 데이터와 알고리즘에 의해 특정 방향으로 치우칠 수 있습니다.</p>
+                            <ul class="space-y-2 text-sm">
+                                <li class="flex gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-green-500"></i> 특정 인종·성별 데이터 부족</li>
+                                <li class="flex gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-green-500"></i> 설계자의 주관적인 가중치 부여</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                            <h3 class="text-xl font-bold mb-3 flex items-center gap-2 text-blue-600">
+                                <i data-lucide="scale" class="w-5 h-5"></i> 인간 vs AI 편향
+                            </h3>
+                            <p class="text-slate-600 mb-4">인간의 편견은 수정하기 어렵지만, AI의 편향은 수치화되어 나타나므로 기술적 수정이 가능합니다.</p>
+                            <button onclick="switchTab('bias')" class="text-blue-600 font-semibold hover:underline flex items-center gap-1">비교표 자세히 보기 <i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                `;
+            } else if (currentTab === 'bias') {
+                section.innerHTML = `
+                    <h2 class="text-2xl font-bold flex items-center gap-2"><i data-lucide="brain" class="w-7 h-7 text-indigo-600"></i> 편향성의 구조적 분석</h2>
+                    <div class="overflow-x-auto bg-white rounded-2xl shadow-sm border border-slate-200">
+                        <table class="w-full text-left border-collapse">
+                            <thead><tr class="bg-slate-50 border-b border-slate-200"><th class="p-4 font-bold">비교 항목</th><th class="p-4 font-bold text-blue-600">인간의 편향</th><th class="p-4 font-bold text-indigo-600">인공지능의 편향</th></tr></thead>
+                            <tbody>
+                                <tr class="border-b border-slate-100">
+                                    <td class="p-4 font-semibold text-slate-500 bg-slate-50/50">근본 이유</td>
+                                    <td class="p-4">경험, 문화, 교육, 사회적 환경</td>
+                                    <td class="p-4 font-medium">학습 데이터와 알고리즘 기반 학습</td>
+                                </tr>
+                                <tr class="border-b border-slate-100">
+                                    <td class="p-4 font-semibold text-slate-500 bg-slate-50/50">변경 가능성</td>
+                                    <td class="p-4">시간과 경험에 따라 인식 변화 가능</td>
+                                    <td class="p-4 font-medium">데이터나 알고리즘 수정 전까지 동일 패턴 유지</td>
+                                </tr>
+                                <tr class="border-b border-slate-100">
+                                    <td class="p-4 font-semibold text-slate-500 bg-slate-50/50">인식/수정</td>
+                                    <td class="p-4">스스로 인식하기 어렵고 교육이 필요함</td>
+                                    <td class="p-4 font-medium">결과가 수치화되므로 현상 인식이 쉽고 수정 가능</td>
+                                </tr>
+                                <tr class="border-b border-slate-100">
+                                    <td class="p-4 font-semibold text-slate-500 bg-slate-50/50">영향력</td>
+                                    <td class="p-4">개인이나 주변 집단에 국한</td>
+                                    <td class="p-4 font-medium">서비스 전반에 걸쳐 전 세계로 광범위 확산</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-r-xl">
+                        <h4 class="font-bold text-amber-800 flex items-center gap-1"><i data-lucide="alert-triangle" class="w-4 h-4"></i> 주의: 무의식적 수용</h4>
+                        <p class="text-amber-900 text-sm mt-1">인간은 AI가 인간을 닮을수록 비판 없이 수용하는 경향이 있어 사회적 편견이 고착화될 위험이 큽니다.</p>
+                    </div>
+                `;
+            } else if (currentTab === 'trolley') {
+                if (trolleyStep === 0) {
+                    section.innerHTML = `
+                        <div class="text-center max-w-2xl mx-auto"><h2 class="text-3xl font-bold mb-4">트롤리 딜레마 체험</h2><p class="text-slate-600">당신이 설계자라면 어떤 선택을 하시겠습니까?</p></div>
+                        <div class="bg-white p-8 rounded-3xl shadow-lg border-2 border-slate-100">
+                            <div class="mb-6 flex justify-center">
+                                <div class="w-full max-w-md h-40 bg-slate-100 rounded-xl flex items-center justify-center relative overflow-hidden">
+                                    <div class="absolute top-1/2 left-0 w-full h-1 bg-slate-400"></div>
+                                    <div class="absolute top-1/4 right-10 flex gap-1">
+                                        <div class="w-3 h-6 bg-red-400 rounded-full"></div><div class="w-3 h-6 bg-red-400 rounded-full"></div><div class="w-3 h-6 bg-red-400 rounded-full"></div><div class="w-3 h-6 bg-red-400 rounded-full"></div><div class="w-3 h-6 bg-red-400 rounded-full"></div>
+                                    </div>
+                                    <div class="absolute bottom-1/4 right-10"><div class="w-3 h-6 bg-blue-400 rounded-full"></div></div>
+                                    <div class="absolute left-10 text-2xl animate-bounce">🚃</div>
+                                </div>
+                            </div>
+                            <h3 class="text-xl font-bold mb-4">사례 1: 선로 전환기</h3>
+                            <p class="text-slate-700 mb-6 italic leading-relaxed">"통제 불능의 트롤리가 5명을 향해 질주합니다. 당신은 선로 전환기를 당겨 1명이 있는 선로로 방향을 돌릴 수 있습니다. 전환기를 당기시겠습니까?"</p>
+                            <div class="flex gap-4">
+                                <button onclick="handleTrolley(1, 'yes')" class="flex-1 bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition-all">예 (5명 구하기)</button>
+                                <button onclick="handleTrolley(1, 'no')" class="flex-1 bg-slate-200 text-slate-700 py-4 rounded-xl font-bold hover:bg-slate-300">아니오 (그대로 두기)</button>
+                            </div>
+                        </div>
+                    `;
+                } else if (trolleyStep === 1) {
+                    section.innerHTML = `
+                        <div class="text-center max-w-2xl mx-auto"><h2 class="text-3xl font-bold mb-4">트롤리 딜레마 체험</h2></div>
+                        <div class="bg-white p-8 rounded-3xl shadow-lg border-2 border-slate-100">
+                            <h3 class="text-xl font-bold mb-4">사례 2: 육교 위의 사람</h3>
+                            <p class="text-slate-700 mb-6 italic leading-relaxed">"트롤리를 멈추는 유일한 방법은 육교 위에 서 있는 덩치 큰 사람 한 명을 선로로 밀어 떨어뜨려 트롤리를 막는 것입니다. 그를 밀겠습니까?"</p>
+                            <div class="flex gap-4">
+                                <button onclick="handleTrolley(2, 'yes')" class="flex-1 bg-red-600 text-white py-4 rounded-xl font-bold hover:bg-red-700 transition-all">예 (밀어서 막기)</button>
+                                <button onclick="handleTrolley(2, 'no')" class="flex-1 bg-slate-200 text-slate-700 py-4 rounded-xl font-bold hover:bg-slate-300">아니오 (그대로 두기)</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    section.innerHTML = `
+                        <div class="space-y-6">
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-blue-50 p-6 rounded-2xl border border-blue-100">
+                                    <h4 class="font-bold text-blue-800 mb-2">실제 실험 결과 (Marc D. Hauser)</h4>
+                                    <div class="space-y-4">
+                                        <div><div class="flex justify-between text-sm mb-1"><span>사례 1 찬성</span><span>89%</span></div><div class="w-full bg-slate-200 h-2 rounded-full"><div class="bg-blue-500 h-full" style="width: 89%"></div></div></div>
+                                        <div><div class="flex justify-between text-sm mb-1"><span>사례 2 찬성</span><span>11%</span></div><div class="w-full bg-slate-200 h-2 rounded-full"><div class="bg-red-500 h-full" style="width: 11%"></div></div></div>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-sm">
+                                    <h4 class="font-bold mb-2">당신의 선택</h4>
+                                    <p>사례 1: ${userChoices[1] === 'yes' ? '<b>찬성</b>' : '반대'}</p>
+                                    <p>사례 2: ${userChoices[2] === 'yes' ? '<b>찬성</b>' : '반대'}</p>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                                <h4 class="font-bold text-slate-800 mb-2 flex items-center gap-2"><i data-lucide="scale" class="w-5 h-5"></i> 분석: 개입의 직접성</h4>
+                                <p class="text-slate-600 leading-relaxed text-sm">타인을 직접 살해 도구로 사용하는 행위(사례 2)는 동일한 결과(5대 1)임에도 강한 도덕적 거부감을 일으킵니다. AI는 이런 인간의 심리를 어떻게 학습해야 할까요?</p>
+                            </div>
+                            <div class="flex justify-center"><button onclick="resetTrolley()" class="flex items-center gap-1 text-slate-500 underline text-sm"><i data-lucide="refresh-ccw" class="w-4 h-4"></i> 다시 하기</button></div>
+                        </div>
+                    `;
+                }
+            } else if (currentTab === 'data') {
+                section.innerHTML = `
+                    <div class="text-center"><h2 class="text-2xl font-bold mb-2">MIT '모럴 머신' 데이터</h2><p class="text-slate-600">230만 명의 선택으로 본 구조 우선순위</p></div>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                            <h3 class="font-bold mb-4 text-green-600 flex items-center gap-2"><i data-lucide="check-circle-2" class="w-5 h-5"></i> 구조 우선순위 (Rank)</h3>
+                            <div class="space-y-3 text-sm">
+                                <div class="flex items-center gap-3 p-2 bg-slate-50 rounded-lg"><b>1</b><span>유모차를 미는 사람</span></div>
+                                <div class="flex items-center gap-3 p-2 bg-slate-50 rounded-lg"><b>2</b><span>어린 소녀</span></div>
+                                <div class="flex items-center gap-3 p-2 bg-slate-50 rounded-lg"><b>4</b><span>임신부</span></div>
+                                <div class="flex items-center gap-3 p-2 bg-slate-200"><b>17</b><span>개</span></div>
+                                <div class="flex items-center gap-3 p-2 bg-slate-200"><b>19</b><span>고양이</span></div>
+                            </div>
+                        </div>
+                        <div class="space-y-6">
+                            <div class="bg-indigo-50 p-6 rounded-3xl border border-indigo-100">
+                                <h3 class="font-bold text-indigo-800 mb-3 flex items-center gap-2"><i data-lucide="globe" class="w-5 h-5"></i> 문화권별 차이</h3>
+                                <div class="space-y-3 text-sm">
+                                    <div class="bg-white p-3 rounded-xl"><b class="text-blue-600">서구권:</b> 어린이와 젊은 층 보호 우선</div>
+                                    <div class="bg-white p-3 rounded-xl"><b class="text-red-600">동양권:</b> 노인 보호 가치가 상대적으로 높음</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (currentTab === 'quiz') {
+                if (quizScore === null) {
+                    const q = quizQuestions[currentQuizIndex];
+                    section.innerHTML = `
+                        <div class="max-w-2xl mx-auto space-y-6">
+                            <div class="bg-white p-8 rounded-3xl shadow-lg border">
+                                <div class="text-xs text-slate-400 mb-2">문제 ${currentQuizIndex + 1} / ${quizQuestions.length}</div>
+                                <h3 class="text-xl font-bold mb-6">${q.q}</h3>
+                                <div class="space-y-3" id="quiz-options">
+                                    ${q.a.map((opt, idx) => `
+                                        <button onclick="selectOption(${idx})" id="opt-${idx}" class="w-full p-4 rounded-xl text-left border-2 transition-all ${selectedQuizOption === idx ? 'border-indigo-600 bg-indigo-50' : 'border-slate-100 hover:border-slate-200'}">
+                                            ${opt}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                                <div id="quiz-feedback" class="mt-6 hidden">
+                                    <div class="p-4 bg-slate-50 rounded-xl text-sm mb-4"><b>💡 해설:</b> ${q.desc}</div>
+                                    <button onclick="nextQuiz()" class="w-full bg-slate-800 text-white py-4 rounded-xl font-bold">다음으로</button>
+                                </div>
+                                <button id="quiz-submit" onclick="submitQuiz()" class="w-full mt-6 bg-indigo-600 text-white py-4 rounded-xl font-bold ${selectedQuizOption === null ? 'opacity-50' : ''}" ${selectedQuizOption === null ? 'disabled' : ''}>정답 확인</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    section.innerHTML = `
+                        <div class="text-center max-w-md mx-auto p-12 bg-white rounded-3xl shadow-xl border">
+                            <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6"><i data-lucide="shield-check" class="w-10 h-10 text-indigo-600"></i></div>
+                            <h2 class="text-3xl font-bold mb-2">학습 완료!</h2>
+                            <div class="text-5xl font-black text-indigo-600 my-6">${Math.round((quizScore / quizQuestions.length) * 100)}점</div>
+                            <button onclick="resetQuiz()" class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold">다시 풀기</button>
+                        </div>
+                        <div class="max-w-2xl mx-auto bg-slate-900 text-white p-8 rounded-3xl mt-8">
+                            <h3 class="font-bold mb-4 flex items-center gap-2 text-amber-400"><i data-lucide="help-circle"></i> 설계자 체크리스트</h3>
+                            <ul class="space-y-3 text-sm opacity-90">
+                                <li>1. 판단이 특정 계층에 편향되지 않았는가?</li>
+                                <li>2. 누구의 이익을 먼저 고려하고 있는가?</li>
+                                <li>3. 결정 알고리즘이 투명하게 설명 가능한가?</li>
+                                <li>4. 사회적으로 합의된 가치 체계인가?</li>
+                                <li>5. 당사자에게 당당하게 설명할 수 있는가?</li>
+                            </ul>
+                        </div>
+                    `;
+                }
+            }
+
+            container.appendChild(section);
+            lucide.createIcons();
+        }
+
+        // --- Event Handlers ---
+        function handleTrolley(step, choice) {
+            userChoices[step] = choice;
+            trolleyStep = step;
+            renderView();
+        }
+        function resetTrolley() { trolleyStep = 0; userChoices = { 1: null, 2: null }; renderView(); }
+
+        function selectOption(idx) {
+            if (quizShowAnswer) return;
+            selectedQuizOption = idx;
+            renderView();
+        }
+        function submitQuiz() {
+            quizShowAnswer = true;
+            if (selectedQuizOption === quizQuestions[currentQuizIndex].correct) {
+                quizScore = (quizScore || 0) + 1;
+            }
+            renderView();
+            document.getElementById('quiz-submit').classList.add('hidden');
+            document.getElementById('quiz-feedback').classList.remove('hidden');
+            // 정답 표시 색상 변경
+            const correctIdx = quizQuestions[currentQuizIndex].correct;
+            document.getElementById(`opt-${correctIdx}`).classList.add('bg-green-100', 'border-green-500');
+            if (selectedQuizOption !== correctIdx) {
+                document.getElementById(`opt-${selectedQuizOption}`).classList.add('bg-red-50', 'border-red-500');
+            }
+        }
+        function nextQuiz() {
+            if (currentQuizIndex < quizQuestions.length - 1) {
+                currentQuizIndex++;
+                selectedQuizOption = null;
+                quizShowAnswer = false;
+                renderView();
+            } else {
+                // Final score calculation happened during submits
+                renderView();
+            }
+        }
+        function resetQuiz() {
+            currentQuizIndex = 0;
+            quizScore = null;
+            selectedQuizOption = null;
+            quizShowAnswer = false;
+            renderView();
+        }
+
+        // --- Init ---
+        window.onload = () => {
+            switchTab('intro');
+        };
+    </script>
+</body>
+</html>
